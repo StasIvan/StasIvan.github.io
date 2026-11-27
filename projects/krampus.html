@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krampus: Snow Clash — Ivan Stas</title>
+<meta name="description" content="A 2D side-view action game for Android, currently in development at Scandic Dream Studio.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="brand" href="../index.html">Ivan Stas</a>
+<nav><a href="#contact">Contact</a></nav>
+</div></header>
+<main class="wrap">
+<p class="back"><a href="../index.html#projects">← All projects</a></p>
+<h1>Krampus: Snow Clash</h1>
+<p class="lead">A 2D side-view action game for Android, currently in development at Scandic Dream Studio. The player drives a sled and shoots snowballs with a slingshot.</p>
+<dl class="facts">
+<div><dt>Role</dt><dd>Unity Developer &amp; Partner, sole programmer</dd></div>
+<div><dt>Team</dt><dd>Me and a partner (game and level design)</dd></div>
+<div><dt>Period</dt><dd>04/2026 – Present</dd></div>
+<div><dt>Stack</dt><dd>Unity 6, URP, Zenject, UniTask, R3</dd></div>
+</dl>
+<img class="cover" src="../assets/krampus-cover.jpg" width="1600" height="580" alt="Krampus: Snow Clash splash screen">
+<div class="embed">
+<iframe src="https://www.youtube-nocookie.com/embed/B0Cg8JLXMw8" title="Krampus: Snow Clash – Gameplay (Work in Progress)" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+</div>
+<p><a href="https://youtu.be/B0Cg8JLXMw8">Watch the gameplay on YouTube</a> (52 s). Work in progress, recorded in the Unity Editor.</p>
+
+<section>
+<h2>What I did</h2>
+<ul>
+<li>Designed and implemented all code, game mechanics and UI</li>
+<li>Used Claude Code and Codex in an AI-assisted workflow with automated tests</li>
+<li>Integrated Firebase Analytics and Crashlytics behind the game's own service interfaces</li>
+</ul>
+</section>
+
+<section>
+<h2>Tutorial graph editor</h2>
+<div class="embed">
+<iframe src="https://www.youtube-nocookie.com/embed/YODWMbHAPKg" title="Custom Tutorial Graph Editor – Unity" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+</div>
+<p><a href="https://youtu.be/YODWMbHAPKg">Watch on YouTube</a> (57 s): building a graph, a retry loop and preview mode.</p>
+<h3>Goal</h3>
+<p>Build tutorials from reusable steps: show hints, control what the player can do, wait for an action and react to success or failure.</p>
+
+<h3>How it works</h3>
+<ol class="flow">
+<li><b>Graph asset</b><span>A ScriptableObject stores nodes. Each action node holds only the data of one step.</span></li>
+<li><b>Runner</b><span>Walks the graph and follows the Success or Failure output of every node.</span></li>
+<li><b>Handler</b><span>Executes one type of step. Handlers are created for a graph run and disposed after it.</span></li>
+<li><b>Game systems</b><span>Input, ammo, enemies, combat and tutorial UI.</span></li>
+</ol>
+<ul>
+<li><strong>Three node types:</strong> Action, Sequence and Parallel. Sequence and Parallel nodes contain their own sub-graphs. A Parallel node succeeds only if all its branches succeed.</li>
+<li><strong>Data and logic are separate.</strong> Every run works on a copy of the step, so runtime state is not written into the authored asset.</li>
+<li><strong>Safe execution:</strong> steps are asynchronous and can be cancelled. In cycles and very long paths the runner waits for the next frame, so instant steps cannot freeze the game.</li>
+<li><strong>Validation:</strong> duplicate IDs, links between different scopes and nodes nested inside themselves are reported as errors.</li>
+<li><strong>Editor tools:</strong> navigation between nested graphs, undo, copy and paste, and a preview mode with simulated gameplay actions.</li>
+</ul>
+
+<h3>Adding a new step</h3>
+<ol>
+<li>Create a serializable data class derived from <code>TutorialTask</code>. The editor finds it automatically and adds it to the node menu.</li>
+<li>Create a handler derived from <code>TutorialAction&lt;TTask&gt;</code>.</li>
+<li>Register the handler in the scene bindings.</li>
+<li>Add a simulated version if the step should work in preview mode.</li>
+</ol>
+<p class="note"><strong>Trade-off:</strong> registration and preview support are explicit lists. A new step needs more than one change, but each scene states clearly which steps it supports.</p></section>
+
+<section>
+<h2>Shared durability system</h2>
+<h3>Goal</h3>
+<p>The player, ordinary enemies, the boss body and the boss fortress all take damage by parts, but each of them has different rules.</p>
+
+<h3>How it works</h3>
+<div class="diagram">
+<div class="row">
+<div class="box">Player</div>
+<div class="box">Enemies</div>
+<div class="box">Boss body</div>
+<div class="box">Boss fortress</div>
+</div>
+<div class="arrow" aria-hidden="true">↓</div>
+<div class="box core"><b>Shared domain runtime</b><span>module HP, damage, state flags, elimination rules</span></div>
+</div>
+<ul>
+<li>One domain class applies damage to a set of modules and checks whether the owner is eliminated.</li>
+<li>Each owner has its own adapter that keeps its specific behavior: events, timers, effects and cascades.</li>
+<li>Modules have separate identity and type, so two parts of the same type can keep separate HP.</li>
+<li>The shared runtime does not depend on Unity, which makes the rules easier to test.</li>
+</ul>
+<p class="note"><strong>Trade-off:</strong> only durability rules are shared. Timing and presentation stay in the adapters, so the core does not collect special cases for every owner.</p>
+</section>
+
+<section>
+<h2>Loading-time warm-up</h2>
+<p>Some events cost more the first time they happen. After profiling the first enemy kill and the boss appearance, I added warm-up services that move part of this one-time work into level loading.</p>
+<p class="note"><strong>Trade-off:</strong> the first level load becomes slightly longer in exchange for smoother gameplay moments.</p>
+</section>
+
+<section>
+<h2>Enemy behavior tree</h2>
+<p>Enemy AI built on a custom behavior tree.</p>
+<ul>
+<li>Selector and Sequence nodes that can be nested</li>
+<li>A selector can switch to a higher-priority branch; minimum hold time and an interrupt flag control when this happens</li>
+<li>Conditions are checked before a node starts and while it runs</li>
+<li>Start rules such as cooldown and run-once are separate from node logic</li>
+<li>Time and randomness are accessed through interfaces, so tests can control them</li>
+</ul>
+</section>
+</main>
+<footer id="contact"><div class="wrap">
+<h2>Contact</h2>
+<p><a href="mailto:vanyastas160@gmail.com">vanyastas160@gmail.com</a> · <a href="https://www.linkedin.com/in/ivan-stas-060122218">LinkedIn</a> · Kyiv, Ukraine</p>
+</div></footer>
+</body>
+</html>

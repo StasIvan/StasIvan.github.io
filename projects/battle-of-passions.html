@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle of Passions — Ivan Stas</title>
+<meta name="description" content="A mobile turn-based top-down shooter developed at Scandic Dream Studio. The project was discontinued.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="brand" href="../index.html">Ivan Stas</a>
+<nav><a href="#contact">Contact</a></nav>
+</div></header>
+<main class="wrap">
+<p class="back"><a href="../index.html#projects">← All projects</a></p>
+<h1>Battle of Passions</h1>
+<p class="lead">A mobile turn-based top-down shooter developed at Scandic Dream Studio. The project also includes other mini-games, story scenes, a map and a store. It was discontinued.</p>
+<dl class="facts">
+<div><dt>Role</dt><dd>Unity Developer, sole programmer</dd></div>
+<div><dt>Team</dt><dd>Me and a game designer</dd></div>
+<div><dt>Period</dt><dd>09/2023 – 06/2025</dd></div>
+<div><dt>Stack</dt><dd>Unity, C#, DOTween, NavMesh, Addressables, ASP.NET Core</dd></div>
+</dl>
+<div class="embed">
+<iframe src="https://www.youtube-nocookie.com/embed/0By8zYARz8A" title="Battle of Passions – Gameplay Prototype (Unity)" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+</div>
+<p><a href="https://youtu.be/0By8zYARz8A">Watch on YouTube</a> (60 s): turn-based shooter, mini-games and story scenes.</p>
+
+<section>
+<h2>Other game modes</h2>
+<ul>
+<li>Potion brewing: collecting bubbles with swipes against a timer</li>
+<li>A puzzle where the player looks for keys with a limited number of pickaxe hits</li>
+<li>Timed target shooting</li>
+<li>Story dialogue scenes, a map and a bonus wheel</li>
+</ul>
+</section>
+
+<section>
+<h2>Turn system</h2>
+<p>A battle is a repeating queue of phases. Each phase is a separate class with a common interface.</p>
+<ol class="flow">
+<li><b>Enemy targeting</b><span>Enemies choose where they will shoot.</span></li>
+<li><b>Player turn</b><span>The player makes a shot.</span></li>
+<li><b>Environment</b><span>Objects on the level take their turn.</span></li>
+<li><b>Enemy shooting</b><span>The phase ends when all enemy shots are complete.</span></li>
+<li><b>Enemy movement</b><span>Enemies move to new positions.</span></li>
+<li><b>Allies</b><span>Allies act, then the cycle starts again.</span></li>
+</ol>
+<ul>
+<li>A phase starts, reports when it is complete and then releases its resources</li>
+<li>The turn handler checks the battle result between phases</li>
+<li>Changing the level state, for example to win, lose, restart or exit, stops the turn queue</li>
+</ul>
+<p class="note"><strong>Trade-off:</strong> the phase order is defined in code. It is simple to read, but changing the order for one level would need an extra mechanism.</p>
+</section>
+
+<section>
+<h2>Client architecture</h2>
+<h3>Game states</h3>
+<div class="diagram">
+<div class="box">Startup</div>
+<div class="arrow" aria-hidden="true">↓</div>
+<div class="box core"><b>Main screen</b></div>
+<div class="arrow" aria-hidden="true">↕</div>
+<div class="row">
+<div class="box">Shooter</div>
+<div class="box">Mini-game 1</div>
+<div class="box">Mini-game 2</div>
+<div class="box">Mini-game 3</div>
+</div>
+</div>
+<ul>
+<li><strong>State transitions:</strong> each supported pair of states is mapped to its own transition class, so loading and cleanup for one transition stay in one place</li>
+<li><strong>Action chains:</strong> longer scenarios are built from small actions. For example, a story step opens a dialogue, waits until it is closed, waits for a level result and opens the next dialogue</li>
+<li><strong>UI:</strong> windows are split into models and views and managed by a windows manager</li>
+</ul>
+</section>
+
+<section>
+<h2>Enemies</h2>
+<ul>
+<li>For each shot, an enemy picks a random aim point on a Catmull-Rom spline that follows the firing zone points of the level</li>
+<li>For movement, an enemy picks one of the target positions set in the level data</li>
+<li>The point is checked against the NavMesh, and a NavMesh agent moves the enemy there</li>
+</ul>
+</section>
+
+<section>
+<h2>Level editor</h2>
+<p>I built a level editor in a separate Unity scene.</p>
+<ul>
+<li>Placing characters and level objects</li>
+<li>Setting up the firing zone, level height and spawn</li>
+<li>Saving and loading level configs with versions</li>
+</ul>
+</section>
+
+<section>
+<h2>Client and server</h2>
+<p>Game calculations ran on the client. The client has a command-based network layer, and I nearly completed a custom ASP.NET Core backend.</p>
+</section>
+</main>
+<footer id="contact"><div class="wrap">
+<h2>Contact</h2>
+<p><a href="mailto:vanyastas160@gmail.com">vanyastas160@gmail.com</a> · <a href="https://www.linkedin.com/in/ivan-stas-060122218">LinkedIn</a> · Kyiv, Ukraine</p>
+</div></footer>
+</body>
+</html>

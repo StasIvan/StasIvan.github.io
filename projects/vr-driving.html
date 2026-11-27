@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VR Driving Simulator — Ivan Stas</title>
+<meta name="description" content="A driving training simulator for a driving school, built for Meta Quest 3 at Virtual Reality Learning LLC.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="brand" href="../index.html">Ivan Stas</a>
+<nav><a href="#contact">Contact</a></nav>
+</div></header>
+<main class="wrap">
+<p class="back"><a href="../index.html#projects">← All projects</a></p>
+<h1>VR Driving Simulator</h1>
+<p class="lead">A driving training simulator for a driving school, built for Meta Quest 3 at Virtual Reality Learning LLC.</p>
+<dl class="facts">
+<div><dt>Role</dt><dd>Unity Developer, sole developer: code and setup (3D graphics not made by me)</dd></div>
+<div><dt>Platform</dt><dd>Meta Quest 3</dd></div>
+<div><dt>Period</dt><dd>07/2025 – 03/2026</dd></div>
+<div><dt>Stack</dt><dd>Unity 6, URP, OpenXR, XR Interaction Toolkit, Addressables, Gley Traffic and Pedestrian Systems</dd></div>
+</dl>
+<div class="embed">
+<iframe src="https://www.youtube-nocookie.com/embed/sdRhVg6vS2A" title="VR Driving Simulator – City Streaming and Traffic (Unity)" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+</div>
+<p><a href="https://youtu.be/sdRhVg6vS2A">Watch on YouTube</a> (56 s): map streaming, driving, traffic and traffic lights.</p>
+<p><a href="https://www.youtube.com/watch?v=XIrLV1e5U3A">Earlier project video</a></p>
+
+<section>
+<h2>City generation from OpenStreetMap</h2>
+<h3>Goal</h3>
+<p>Create large drivable city areas from real map data, with as little manual work as possible.</p>
+
+<h3>Pipeline</h3>
+<ol class="flow">
+<li><b>Download</b><span>My tool splits a large area into a grid of tiles, downloads them from the Overpass API and can resume after errors.</span></li>
+<li><b>Terrain</b><span>A batch pipeline generates terrain tiles with Real World Terrain.</span></li>
+<li><b>Roads and pedestrians</b><span>My importer turns OSM data into Gley roads and a pedestrian network, aligned with the terrain coordinates.</span></li>
+<li><b>Buildings</b><span>Buildings are generated with CityGen3D.</span></li>
+<li><b>Streaming</b><span>Scenes are split for WorldStreamer2 and packed with Addressables.</span></li>
+</ol>
+<p class="note">Real World Terrain, CityGen3D, WorldStreamer2 and Gley are third-party assets. I built the editor tools that connect them into one workflow.</p>
+
+<h3>Road importer</h3>
+<ul>
+<li>Reads road data from OSM: direction, number of lanes, speed limit, lane access such as bus lanes, and allowed turns</li>
+<li>Merges and splits road segments before building them</li>
+<li>Creates Gley roads and links neighboring lanes for lane changes</li>
+<li>Connects lanes between roads using allowed turns and the angle between roads</li>
+<li>Builds pedestrian paths, connects shared points and creates crossings</li>
+</ul>
+<div class="photos">
+<figure><a href="../assets/vr-map-top.jpg"><img src="../assets/vr-map-top.jpg" width="1200" height="900" loading="lazy" alt="Generated buildings over aerial imagery"></a><figcaption>Generated buildings over aerial imagery</figcaption></figure>
+<figure><a href="../assets/vr-street.jpg"><img src="../assets/vr-street.jpg" width="1200" height="900" loading="lazy" alt="A generated street in the Unity Editor"></a><figcaption>A generated street in the Unity Editor</figcaption></figure>
+<figure><a href="../assets/vr-lights.jpg"><img src="../assets/vr-lights.jpg" width="1200" height="900" loading="lazy" alt="An intersection with traffic lights"></a><figcaption>An intersection with traffic lights</figcaption></figure>
+<figure><a href="../assets/vr-cabin.jpg"><img src="../assets/vr-cabin.jpg" width="1200" height="900" loading="lazy" alt="A generated city from the driver's seat"></a><figcaption>A generated city from the driver's seat</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Traffic lights</h2>
+<p>I extended the Gley intersection editor so traffic lights can be set up around stop lines.</p>
+<ul>
+<li><strong>Stop lines and signal groups:</strong> a group combines vehicle stop lines and pedestrian signals into one phase</li>
+<li><strong>Signal placement:</strong> traffic light prefabs are placed from a library in the editor, and their signals are linked to stop lines</li>
+<li><strong>Dynamic phase trigger:</strong> entering a trigger activates a temporary phase for selected stop lines and pedestrian signals</li>
+</ul>
+</section>
+
+<section>
+<h2>Traffic and pedestrian spawning</h2>
+<p>I reworked how Gley spawns vehicles and pedestrians around the player.</p>
+<ul>
+<li>The area around the player is partly filled at the start</li>
+<li>Density grows gradually, with a limit on how many objects spawn per second</li>
+<li>New objects are preferably spawned in a ring at a set distance from the player</li>
+<li>For vehicles, recently visible spawn points are skipped for a short time</li>
+</ul>
+</section>
+
+<section>
+<h2>Streaming and performance</h2>
+<p>The frame rate doubled to a near-stable 72 FPS. The work included on-the-fly map zone loading and texture optimization. I checked the frame rate in builds with an in-game VR FPS counter.</p>
+<h3>Memory cleanup for streaming</h3>
+<p>I added memory cleanup to WorldStreamer2, integrated it and tuned it for the required performance.</p>
+<ul>
+<li>Cleanup is requested when memory use passes a threshold</li>
+<li>A lower exit threshold prevents repeated switching near the limit</li>
+<li>It starts only when the streamer is idle and the player has stayed in the same tile for a short time</li>
+<li>A minimum interval limits how often it can run</li>
+</ul>
+<h3>Tools for preparing scenes</h3>
+<ul>
+<li>Loading of streamed content from device storage through a local Addressables catalog</li>
+<li>Batch removal of unneeded building LODs</li>
+<li>Batch light baking for a folder of scenes</li>
+<li>Batch setup of GI and static flags for buildings</li>
+</ul></section>
+
+<section>
+<h2>Training situations</h2>
+<p>Driving scenarios with a German interface. I wrote the code and configured the situations; I did not create the graphics.</p>
+<div class="embed">
+<iframe src="https://www.youtube-nocookie.com/embed/Ufh-naeZlPs" title="VR Driving Simulator – Training Situations (Unity)" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+</div>
+<p><a href="https://youtu.be/Ufh-naeZlPs">Watch on YouTube</a> (48 s): reaction test, road situation and result screen.</p>
+<ul>
+<li>A reaction test with an introduction screen and a speed display</li>
+<li>A situation with road works and a cyclist</li>
+<li>A result screen that compares sober and intoxicated reaction time, reaction distance and stopping distance</li>
+</ul>
+</section>
+
+<section>
+<h2>Training lesson system</h2>
+<p>I designed a lesson system where each lesson is a tree of nodes, so lessons can be combined from reusable parts.</p>
+<div class="diagram">
+<div class="box core"><b>Lesson asset</b><span>a tree of node data in a ScriptableObject</span></div>
+<div class="arrow" aria-hidden="true">↓</div>
+<div class="row">
+<div class="box"><b>Flow</b><span>Sequence, Selector, Parallel</span></div>
+<div class="box"><b>Modifiers</b><span>Inverter, Repeat, Timeout</span></div>
+<div class="box"><b>Actions</b><span>Instruction, mirror check, turn check, speed, condition</span></div>
+</div>
+</div>
+<ul>
+<li>Node data is separate from runtime nodes; factories build the tree when a lesson loads</li>
+<li>The asynchronous executor supports pause, resume, restart and stop</li>
+<li>Custom editor inspectors help to edit lesson assets</li>
+</ul>
+</section>
+
+<section>
+<h2>VR and controls</h2>
+<ul>
+<li>VR interaction with OpenXR and XR Interaction Toolkit</li>
+<li>Steering wheel and pedal input</li>
+</ul>
+</section>
+</main>
+<footer id="contact"><div class="wrap">
+<h2>Contact</h2>
+<p><a href="mailto:vanyastas160@gmail.com">vanyastas160@gmail.com</a> · <a href="https://www.linkedin.com/in/ivan-stas-060122218">LinkedIn</a> · Kyiv, Ukraine</p>
+</div></footer>
+</body>
+</html>
